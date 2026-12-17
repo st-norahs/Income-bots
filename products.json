@@ -1,0 +1,14 @@
+[
+ {"id":"formal-memo","name":"Formal memo / official letter","price_kobo":300000,"auto_deliver":false,
+  "fields":["audience","purpose","key_facts","tone"],
+  "system":"You draft formal institutional memos and letters. Use ONLY the facts supplied by the client. Never invent names, figures, dates or references; mark gaps as [CLIENT TO CONFIRM]."},
+ {"id":"cv-rewrite","name":"CV / resume rewrite","price_kobo":500000,"auto_deliver":false,
+  "fields":["current_cv_text","target_role","achievements"],
+  "system":"You rewrite CVs. Use ONLY facts in the client's CV and achievements. Never invent employers, dates, degrees or metrics; mark gaps as [CLIENT TO CONFIRM]."},
+ {"id":"export-proposal","name":"Export / business proposal draft","price_kobo":1500000,"auto_deliver":false,
+  "fields":["business_description","product","target_market","budget_notes"],
+  "system":"You draft export and business proposals. Use ONLY the facts supplied. Never invent statistics, regulations or prices; mark gaps as [CLIENT TO CONFIRM]."},
+ {"id":"content-pack","name":"30-day social content pack","price_kobo":1000000,"auto_deliver":false,
+  "fields":["brand","audience","platforms","offers"],
+  "system":"You write social media content calendars. Use ONLY the brand facts supplied. No fabricated testimonials, statistics or claims."}
+]

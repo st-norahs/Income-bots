@@ -1,0 +1,61 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Income Bots</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1a1a1a;--mut:#6b6b6b;--line:#e4e4e0;--ok:#1a7f4b;--warn:#b26a00;--bad:#b3261e;--acc:#3b5bdb}
+@media(prefers-color-scheme:dark){:root{--bg:#141414;--card:#1e1e1e;--ink:#eee;--mut:#9a9a9a;--line:#333;--ok:#4cc38a;--warn:#e0a040;--bad:#ff7b72;--acc:#8ea2ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:16px}h1{font-size:20px;margin:0 0 12px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 8px}
+.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.big{font-size:28px;font-weight:650}.mut{color:var(--mut)}.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--acc)}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:500}
+.pill{padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line)}.ok{color:var(--ok)}.blocked,.warn{color:var(--warn)}.error,.bad{color:var(--bad)}
+button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+pre{white-space:pre-wrap;margin:4px 0;font:13px/1.4 ui-monospace,monospace;max-height:180px;overflow:auto}.empty{color:var(--mut);padding:6px 0}
+#login{max-width:340px;margin:20vh auto;text-align:center}input{font:inherit;padding:8px;width:100%;margin:8px 0;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+</style></head><body><main>
+<div id=login hidden><h1>Income Bots</h1><input id=tok type=password placeholder="Admin token"><button class=p onclick="save()">Open dashboard</button><p class=mut id=err></p></div>
+<div id=app hidden>
+<h1>Income Bots <span class=mut id=mode></span> <button onclick="load()" style="float:right">Refresh</button></h1>
+<div class=g>
+ <div class=c><h2>Paid this week</h2><div class=big id=wk>—</div><div class=bar><i id=bar style="width:0"></i></div><div class=mut id=tg></div></div>
+ <div class=c><h2>All-time paid</h2><div class=big id=all>—</div><div class=mut id=allsub></div></div>
+ <div class=c><h2>Paper trading gate</h2><div class=big id=gate>—</div><div class=mut id=gatesub></div></div>
+</div>
+<div class=c><h2>Bots</h2><table id=bots></table></div>
+<div class=c><h2>Needs your approval</h2><div id=queue></div></div>
+<div class=c><h2>Orders</h2><div id=orders></div></div>
+<div class=c><h2>Paper trades (real exchange prices)</h2><div id=trades></div></div>
+<div class=c><h2>Event log</h2><div id=events></div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let T=sessionStorage.getItem('tok')||'';
+const api=(p,m='GET',b)=>fetch(p,{method:m,headers:{'X-Admin-Token':T},body:b?JSON.stringify(b):undefined}).then(async r=>{if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);return r.json()});
+function save(){T=$('tok').value;sessionStorage.setItem('tok',T);load()}
+const money=(k,c)=>(c||'')+' '+(k/100).toLocaleString(undefined,{maximumFractionDigits:0});
+const ago=t=>{if(!t)return'never';const s=Date.now()/1000-t;return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<172800?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
+const tbl=(h,rows)=>rows.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.join('')}</table>`:'<div class=empty>Nothing yet.</div>';
+async function act(p,b){try{await api(p,'POST',b||{});load()}catch(e){alert(e.message)}}
+async function load(){
+ let d;try{d=await api('/api/stats')}catch(e){$('login').hidden=false;$('app').hidden=true;$('err').textContent=T?e.message:'';return}
+ $('login').hidden=true;$('app').hidden=false;$('mode').textContent='· payments: '+d.payment_mode;
+ const r=d.revenue,w=r.week[0],a=r.all_time[0];
+ $('wk').textContent=w?money(w.k,w.currency):'0';$('all').textContent=a?money(a.k,a.currency):'0';$('allsub').textContent=a?a.n+' paid order(s)':'No paid orders yet';
+ if(r.rate_set&&r.target_minor){const p=Math.min(100,((w?w.k:0)/r.target_minor)*100);$('bar').style.width=p+'%';$('tg').textContent=p.toFixed(1)+'% of $'+r.target_usd+' weekly target (at your USD/NGN rate)'}
+ else{$('bar').style.width='0';$('tg').textContent='Set USD_NGN_RATE to track the $'+r.target_usd+' weekly target'}
+ const g=d.live_gate;$('gate').textContent=g.live_allowed?'Unlocked':'Locked';$('gate').className='big '+(g.live_allowed?'ok':'warn');
+ $('gatesub').textContent=`${g.closed_trades}/20 closed trades · ${g.days_forward_tested}/30 days · net ${g.paper_net_pct}%`;
+ const st={};d.bots.forEach(b=>st[b.bot]=b);
+ $('bots').innerHTML='<tr><th>Bot</th><th>Status</th><th>Last run</th><th>Detail</th><th></th></tr>'+['storefront','fulfillment','leads','content','trader','gigs'].map(n=>{const b=st[n]||{};
+  return `<tr><td><b>${n}</b>${d.enabled.includes(n)?'':' <span class=mut>(off)</span>'}</td><td class="${esc(b.status)}">${esc(b.status||'waiting')}</td><td>${ago(b.last_run)}</td><td>${esc(b.detail)}</td><td><button onclick="act('/api/admin/bots/${n}/run')">Run now</button></td></tr>`}).join('');
+ const q=[];
+ d.orders.filter(o=>o.status==='pending'&&d.payment_mode==='manual').forEach(o=>q.push(`<tr><td>Confirm bank transfer</td><td>${esc(o.email)} · ${esc(o.product)} · ${money(o.amount_kobo,o.currency)} · ref ${o.id}</td><td><button class=p onclick="if(confirm('Only confirm after the money is in your account.'))act('/api/admin/orders/${o.id}/paid',{note:'bank transfer'})">Money received</button></td></tr>`));
+ d.reviews.forEach(o=>q.push(`<tr><td>Approve delivery</td><td>${esc(o.email)} · ${esc(o.product)}<pre>${esc(o.result)}</pre></td><td><button class=p onclick="act('/api/admin/orders/${o.id}/approve')">Deliver</button></td></tr>`));
+ d.drafts.forEach(x=>{const p=JSON.parse(x.payload);q.push(`<tr><td>${esc(x.bot)} ${esc(x.kind)}</td><td>${esc(p.to||p.title||p.topic)}<pre>${esc(p.body||p.proposal||p.script)}</pre>${p.link||p.source?`<a href="${esc(p.link||p.source)}" target=_blank rel=noopener>source</a>`:''}</td><td><button class=p onclick="act('/api/admin/drafts/${x.id}/approve')">Approve</button> <button onclick="act('/api/admin/drafts/${x.id}/reject')">Reject</button></td></tr>`)});
+ $('queue').innerHTML=q.length?'<table>'+q.join('')+'</table>':'<div class=empty>Nothing waiting.</div>';
+ $('orders').innerHTML=tbl(['When','Customer','Product','Amount','Status'],d.orders.map(o=>`<tr><td>${ago(o.created)}</td><td>${esc(o.email)}</td><td>${esc(o.product)}</td><td>${money(o.amount_kobo,o.currency)}</td><td>${esc(o.status)}${o.error?` <span class=bad>${esc(o.error)}</span>`:''}</td></tr>`));
+ $('trades').innerHTML=tbl(['Symbol','Entry','Exit','P&L %','State'],d.trades.map(t=>`<tr><td>${esc(t.symbol)}</td><td>${t.entry?.toFixed(2)}</td><td>${t.exit?t.exit.toFixed(2):'—'}</td><td>${t.pnl_pct!=null?t.pnl_pct.toFixed(2):'—'}</td><td>${t.status}</td></tr>`));
+ $('events').innerHTML=tbl(['When','Bot','Message'],d.events.map(e=>`<tr><td>${ago(e.ts)}</td><td>${esc(e.bot)}</td><td class="${e.level==='error'?'bad':e.level==='warn'?'warn':''}">${esc(e.msg)}</td></tr>`));
+}
+load();setInterval(()=>{if(T)load()},30000);
+</script></main></body></html>
