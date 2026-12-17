@@ -32,8 +32,8 @@ def run():
     for l in leads:
         try:
             body = llm.chat("You write short, honest, non-pushy cold emails (max 90 words). Use only the facts given. "
-                            "No false claims, no fake familiarity. End with a clear, polite way to decline.",
-                            f"Lead: {l['name']} at {l['company']}. Context: {l['source']}\nMy offer: {OFFER}")
+                            "No false claims, no fake familiarity. End with a clear, polite way to decline. Plain text only: no subject line, no placeholders like [Your Name], and never mention any government agency, directory or listing. Sign off with the sender name given.",
+                            f"Lead: {l['name']} at {l['company']}. Context: {l['source']}\nSender name: {config.SENDER_NAME}\nMy offer: {OFFER}")
         except llm.NotConfigured as e:
             return "blocked", str(e)
         db.add_draft("leads", "email", {"lead_id": l["id"], "to": l["email"], "subject": f"Quick idea for {l['company'] or 'you'}", "body": body})
