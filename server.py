@@ -1,10 +1,11 @@
-import json, threading, time, hmac, html, importlib, traceback
+import json, threading, time, hmac, html, importlib, traceback, os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 import config
 from core import db, payments, gate
 from core.http import FetchError
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 BOTS = {}
 def load_bots():
     for n in config.INTERVALS:
@@ -77,7 +78,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path)
         if u.path in ("/", "/dashboard"):
-            return self.send(200, open("web/dashboard.html", "rb").read(), "text/html")
+            return self.send(200, open(os.path.join(HERE, "web", "dashboard.html"), "rb").read(), "text/html")
         if u.path == "/shop":
             return self.send(200, shop_page(), "text/html")
         if u.path == "/healthz":

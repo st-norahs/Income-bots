@@ -49,5 +49,5 @@ GIG_FEEDS = [u for u in env("GIG_FEEDS", "").split(",") if u]
 WIKI_TOPICS = [t for t in env("WIKI_TOPICS", "Sokoto Caliphate,Nigerian Civil War,Oyo Empire,Aba Women's Riot,Kingdom of Benin").split(",") if t]
 
 def products():
-    with open(os.path.join(os.path.dirname(__file__), "products.json")) as f:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "products.json")) as f:
         return {p["id"]: p for p in json.load(f)}
